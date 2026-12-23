@@ -91,10 +91,10 @@ regressors, on the same holdout. It reports both MAEs and an `exog_helps` flag �
 an honest, measured test of whether the web signals actually improve the
 forecast (`forecast["exogenous"]`).
 
-**Typical result (synthetic, full year).** ARIMA beats the seasonal-naive and
-MLP models (e.g. MAE ≈ 3.2 vs 4.3 vs 5.3), and SARIMAX-with-exog edges out
-univariate ARIMA by a small margin — the scraped signals help modestly, as the
-generator links them only weakly. Everything is written to
+**Typical result (synthetic, full year).** Over four seeds, ARIMA was off by 6.6 to
+8.3 visits a day and beat the seasonal baseline (7.4 to 10.7) in two of them. Adding
+the web signals helped in one run of four, by less than 0.1 visits a day. For results
+on real data, see [`reports/real_data_results.md`](../reports/real_data_results.md). Everything is written to
 `reports/pipeline_metrics.json` under `forecast`.
 
 ---

@@ -15,6 +15,7 @@ snscrape>=0.7
 pandas>=2.1
 numpy>=1.26
 scipy>=1.11
+openpyxl>=3.1
 
 # Machine Learning
 scikit-learn>=1.3
