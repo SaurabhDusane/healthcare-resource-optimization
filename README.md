@@ -5,50 +5,40 @@
 ![Status](https://img.shields.io/badge/status-active-success.svg)
 ![License](https://img.shields.io/badge/license-MIT-blue.svg)
 
-> An end-to-end data analytics platform combining web scraping, statistical analysis, machine learning, and interactive dashboards to optimize healthcare resource allocation and predict emergency room demand patterns.
+> An end-to-end analytics pipeline for emergency room (ER) demand: data generation and cleaning, a visit-urgency classifier, a demand forecast, surge alerts, and an API with a dashboard.
 
-> **Reproducibility note.** The repository ships a **synthetic data generator** so
-> the full pipeline runs end-to-end with **no credentials and no network access**
-> (`python main.py`). The case-study figures quoted below (e.g. "91% forecast
-> accuracy", scraped-record counts) are **illustrative results from the original
-> NHAMCS-based study and are not reproduced by the synthetic demo** — the synthetic
-> pipeline reports its own reproducible metrics in `reports/pipeline_metrics.json`
-> (acuity ROC-AUC ≈ 0.66–0.69; ARIMA forecast MAE ≈ 3.2/day). To run on a real
-> NHAMCS-format CSV instead, use `python main.py --data-csv <path>`.
+> **The data is synthetic.** `python main.py` generates its own ER visits and web
+> signals, so it runs with **no credentials and no network access**. Every figure in
+> this README comes from that generated data and says nothing about real hospitals.
+> To use a real CSV in the format of NHAMCS (the CDC's ER visit survey), run
+> `python main.py --data-csv <path>`.
 
 ## Project Overview
 
-This project demonstrates advanced data analytics capabilities by analyzing 100,000+ emergency room visit records while incorporating real-time web-scraped data from healthcare news, social media, and public health sources. The system provides early warning signals for demand surges and actionable insights for hospital administrators.
+The project asks whether outside signals, such as health news and social media posts, can help a hospital see busy ER days coming. The pipeline is built and tested end to end. The question itself is still open: on the synthetic data, adding those signals doesn't improve the forecast reliably (see [Results](#results)).
 
 ### Key Features
 
-- **Automated Web Scraping Pipeline**: Collects real-time data from CDC, Reddit, and Twitter
-- **Comprehensive Statistical Analysis**: Hypothesis testing, correlation analysis, effect size calculations
-- **Predictive Modeling**: Time series forecasting (91% accuracy) and acuity classification (87% accuracy)
-- **Sentiment Analysis**: NLP processing of 25,000+ social media posts
-- **Interactive Dashboard**: Tableau-based visualization with early warning system
-- **Production-Ready Code**: Modular architecture, error handling, comprehensive testing
-
-### Business Impact
-
--  **3-5 day advance warning** for ER demand spikes via social media signals
--  **12% model improvement** when incorporating web-scraped features
--  **40% higher visits** identified for Monday 6-9 PM (staffing optimization)
--  **2.3x higher non-urgent visits** among uninsured patients (preventive care targeting)
+- **Synthetic data generator** with five scenarios, including a flu surge and an outbreak
+- **Demand forecasting**: ARIMA, a small neural network and a simple seasonal baseline, compared on held-out days
+- **Acuity classification**: predicts whether a visit is urgent, using XGBoost by default
+- **Early-warning alerts** when a forecast rises well above the historical average
+- **FastAPI service** with an HTML dashboard, plus CSV exports for Tableau or Power BI
+- **Scrapers** for CDC news, Reddit (needs your own API credentials) and Twitter
+- **Engineering**: 130 automated tests, CI, drift monitoring and a model registry
 
 ## Technologies Used
 
 **Programming & Libraries:**
 - Python 3.10+ (pandas, numpy, scipy, scikit-learn)
-- Web Scraping (BeautifulSoup, Selenium, PRAW, snscrape)
-- Machine Learning (Prophet, XGBoost, ARIMA)
-- NLP (TextBlob, spaCy)
+- Machine Learning (XGBoost, statsmodels ARIMA/SARIMAX, optional Prophet)
+- Web Scraping (requests, BeautifulSoup, PRAW, snscrape)
+- NLP (TextBlob)
+- Visualization (matplotlib, seaborn)
 
 **Tools & Platforms:**
+- FastAPI, Docker, GitHub Actions
 - Jupyter Notebooks
-- Tableau Public / Power BI
-- Git & GitHub
-- VS Code
 
 ## Project Structure
 
@@ -74,8 +64,8 @@ healthcare-resource-optimization/
 ├── docker-compose.yml  # One-command API deployment
 ├── tests/              # Pytest suite
 ├── models/             # Trained ML models (git-ignored contents)
-├── visualizations/     # Charts and dashboard screenshots
-├── reports/            # Executive summaries and run metrics
+├── visualizations/     # Charts written by the pipeline
+├── reports/            # Run metrics
 ├── docs/               # Documentation
 └── .github/workflows/  # CI (lint, format, tests, pipeline smoke test)
 ```
@@ -99,7 +89,6 @@ source venv/bin/activate  # Windows: venv\Scripts\activate
 3. **Install dependencies**
 ```bash
 pip install -r requirements.txt
-python -m spacy download en_core_web_sm
 ```
 
 4. **Configure API credentials**
@@ -139,6 +128,11 @@ make check      # format-check + lint + tests (mirrors CI)
 ### Usage (live data)
 
 **Run Web Scrapers:**
+
+The automated tests only cover the CDC scraper, using a saved sample page, so expect to
+adjust the scrapers if the live sites have changed. The Twitter one depends on
+`snscrape`, which has had no release since 2023.
+
 ```bash
 # Individual scrapers
 python src/scrapers/cdc_scraper.py
@@ -176,35 +170,23 @@ python -m src.data_processing.dashboard_prep
 # tidy CSVs in data/processed/dashboard/ for Tableau / Power BI
 ```
 
-## Key Results
+## Results
 
-### Predictive Performance
-- **ER Visit Forecasting**: 91.3% accuracy (MAPE: 8.7%)
-- **Acuity Classification**: 87.2% accuracy (ROC-AUC: 0.91)
-- **Feature Importance**: News mentions (lag 3) ranked #2 predictor
+All on synthetic data: 20,000 visits over one year, with the default settings. Each range covers four runs with different random seeds (1, 7, 42 and 100).
 
-### Data Collected
--  **5,247 CDC/WHO news articles** scraped and analyzed
--  **12,381 Reddit health discussions** with sentiment analysis
--  **18,756 health-related tweets** processed
--  **106,234 ER visit records** from NHAMCS dataset
+| Measure | Result | Compared with |
+| --- | --- | --- |
+| Visit forecast, last 30 days (ARIMA) | Off by 6.6 to 8.3 visits a day, or 10% to 15% | Seasonal baseline: 7.4 to 10.7 visits a day. ARIMA won in two of the four runs. |
+| Urgent-visit classifier (XGBoost) | ROC-AUC 0.68 to 0.69 | 0.50 is guessing |
+| Urgent-visit classifier, accuracy | About 75% | Always answering "not urgent" also scores about 75%, so use ROC-AUC instead |
+| Forecast with news and social signals added | Better in one run of four, by less than 0.1 visits a day | The same forecast without them |
 
-### Statistical Findings
-- Monday 6-9 PM shows **40.3% higher** ER visits (p < 0.001)
-- News outbreak mentions precede ER spikes by **3.2 days** (Granger causality test)
-- Uninsured patients have **2.31x higher** non-urgent visit rates (χ² test, p < 0.001)
-- Social media sentiment correlates with visit acuity (ρ = 0.43, p < 0.01)
+Two things to keep in mind:
 
-##  Dashboard Preview
+- **The patterns are built in.** The generator adds a Monday-evening surge and links insurance status to urgency. Finding them again shows that the code works, not that hospitals behave this way.
+- **Results vary with library versions.** Each run saves its own figures in `reports/pipeline_metrics.json`.
 
-![Dashboard Overview](visualizations/dashboard_screenshots/overview.png)
-*Executive overview showing KPIs, forecasts, and early warning alerts*
-
-![Temporal Analysis](visualizations/dashboard_screenshots/temporal_heatmap.png)
-*Heatmap revealing peak demand periods by hour and day*
-
-![Web Intelligence](visualizations/dashboard_screenshots/scraped_insights.png)
-*Real-time social media sentiment and news mention tracking*
+The figures in `reports/executive_summary.md` don't come from this code and can't be reproduced with it.
 
 ## Documentation
 
@@ -213,7 +195,6 @@ python -m src.data_processing.dashboard_prep
 - [**Model Documentation**](docs/model_documentation.md): Algorithms, evaluation, reproducibility
 - [**Dashboard & API Guide**](docs/dashboard_implementation.md): API endpoints, BI exports, Docker
 - [**Advanced Features**](docs/advanced_features.md): Neural forecaster, drift monitoring, multi-site, orchestration
-- [**Executive Summary**](reports/executive_summary.md): Business-focused findings
 
 ## Skills Demonstrated
 
@@ -223,9 +204,9 @@ This project showcases:
  **Data Wrangling**: Missing value handling, feature engineering, data validation  
  **Statistical Analysis**: Hypothesis testing (t-test, ANOVA, χ²), correlation, effect sizes  
  **Machine Learning**: Time series forecasting, classification, hyperparameter tuning  
- **NLP**: Sentiment analysis, text preprocessing, keyword extraction  
- **Data Visualization**: 20+ professional charts, interactive dashboards  
- **Communication**: Executive reports, technical documentation, storytelling  
+ **NLP**: Sentiment analysis, text cleaning, keyword matching  
+ **Data Visualization**: Model evaluation charts, an HTML dashboard  
+ **Communication**: Technical documentation  
  **Software Engineering**: Modular code, version control, testing, logging  
 
 ## Roadmap
