@@ -10,6 +10,7 @@
 pandas>=2.1
 numpy>=1.26
 scipy>=1.11
+openpyxl>=3.1  # reads the Iowa arrivals file in src/data/real_data.py
 
 # Machine learning
 scikit-learn>=1.3

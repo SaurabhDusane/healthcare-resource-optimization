@@ -7,6 +7,10 @@ informal (pre-1.0).
 ## [Unreleased]
 
 ### Added
+- **Real-data evaluation** (`make real-data`): the urgency model on CDC survey visits,
+  tested on 2022, and five forecasters on real hospital arrivals, tested on 2017. Results
+  are in `reports/real_data_results.md`, and replace the figures in
+  `reports/executive_summary.md`, whose source data is no longer available.
 - **Simulation scenario presets** (`src/data/scenarios.py`): named what-if
   presets (`flu_surge`, `outbreak_spike`, `mild_winter`, `high_uninsured`) that
   reshape the synthetic generator via `--scenario`. `baseline` reproduces the

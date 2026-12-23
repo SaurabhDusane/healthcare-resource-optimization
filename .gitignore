@@ -6,6 +6,7 @@ config/_credentials.json
 
 # Data files
 data/raw/**/*.csv
+data/raw/real/
 data/raw/**/*.sas7bdat
 data/processed/**/*.csv
 *.xlsx

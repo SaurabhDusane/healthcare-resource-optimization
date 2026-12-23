@@ -7,25 +7,31 @@
 
 > An end-to-end analytics pipeline for emergency room (ER) demand: data generation and cleaning, a visit-urgency classifier, a demand forecast, surge alerts, and an API with a dashboard.
 
-> **The data is synthetic.** `python main.py` generates its own ER visits and web
-> signals, so it runs with **no credentials and no network access**. Every figure in
-> this README comes from that generated data and says nothing about real hospitals.
-> To use a real CSV in the format of NHAMCS (the CDC's ER visit survey), run
-> `python main.py --data-csv <path>`.
+**Tested on real data, using only what would have been known at the time:**
+
+- **Which visits are urgent?** ROC-AUC **0.80** on 10,207 visits to US hospitals in 2022, from the CDC's national survey. Arrival details alone reach 0.62.
+- **How many patients will arrive?** Off by **9.5 a day (8.6%)** over the next 14 days, at an Iowa hospital that averaged 115 a day in 2017. Repeating last week is off by 12.9.
+
+`make real-data` downloads the public data and repeats both tests. [Full results and limits](reports/real_data_results.md).
+
+> `python main.py` runs the whole pipeline on data it generates itself, with **no
+> credentials and no network access**. Those figures only show that the code works, and
+> are listed separately under [Results](#results).
 
 ## Project Overview
 
-The project asks whether outside signals, such as health news and social media posts, can help a hospital see busy ER days coming. The pipeline is built and tested end to end. The question itself is still open: on the synthetic data, adding those signals doesn't improve the forecast reliably (see [Results](#results)).
+The project asks whether outside signals, such as health news and social media posts, can help a hospital see busy ER days coming. The pipeline is built and tested end to end. That question is still open: on the synthetic data, adding those signals doesn't improve the forecast reliably, and no matching real data was available to test it.
 
 ### Key Features
 
+- **Real-data evaluation** on two public datasets, with a held-out year and simple baselines
 - **Synthetic data generator** with five scenarios, including a flu surge and an outbreak
 - **Demand forecasting**: ARIMA, a small neural network and a simple seasonal baseline, compared on held-out days
 - **Acuity classification**: predicts whether a visit is urgent, using XGBoost by default
 - **Early-warning alerts** when a forecast rises well above the historical average
 - **FastAPI service** with an HTML dashboard, plus CSV exports for Tableau or Power BI
 - **Scrapers** for CDC news, Reddit (needs your own API credentials) and Twitter
-- **Engineering**: 130 automated tests, CI, drift monitoring and a model registry
+- **Engineering**: 140 automated tests, CI, drift monitoring and a model registry
 
 ## Technologies Used
 
@@ -49,7 +55,8 @@ healthcare-resource-optimization/
 ├── data/               # Raw and processed datasets (git-ignored contents)
 ├── notebooks/          # Jupyter notebooks for analysis
 ├── src/
-│   ├── data/           # Synthetic data generator
+│   ├── data/           # Synthetic data generator, real-data loader
+│   ├── evaluation/     # Tests of the models on real data
 │   ├── scrapers/       # CDC / Reddit / Twitter scrapers
 │   ├── data_processing/# Cleaning, feature engineering, dashboard export
 │   ├── modeling/       # Forecasting + classification models
@@ -65,7 +72,7 @@ healthcare-resource-optimization/
 ├── tests/              # Pytest suite
 ├── models/             # Trained ML models (git-ignored contents)
 ├── visualizations/     # Charts written by the pipeline
-├── reports/            # Run metrics
+├── reports/            # Real-data results, run metrics
 ├── docs/               # Documentation
 └── .github/workflows/  # CI (lint, format, tests, pipeline smoke test)
 ```
@@ -121,6 +128,7 @@ Handy shortcuts (see `make help`):
 
 ```bash
 make data       # only generate synthetic datasets
+make real-data  # repeat the real-data results (about 15 MB of downloads)
 make test       # run the test suite
 make check      # format-check + lint + tests (mirrors CI)
 ```
@@ -172,21 +180,30 @@ python -m src.data_processing.dashboard_prep
 
 ## Results
 
-All on synthetic data: 20,000 visits over one year, with the default settings. Each range covers four runs with different random seeds (1, 7, 42 and 100).
+### On real data
+
+| Test | Result | Compared with |
+| --- | --- | --- |
+| Urgent visits, 10,207 real visits in 2022 | ROC-AUC 0.80 (95% interval 0.78 to 0.81) | 0.62 with arrival details only, 0.60 for "came by ambulance" |
+| Patients per day, next 14 days, one hospital in 2017 | Off by 9.5 a day (8.6%) | ARIMA 10.2, neural network 10.7, last week repeated 12.9 |
+
+- **What made the difference for urgency** was the reason for the visit, vital signs, pain and ambulance arrival. Age, time of day and insurance alone say little.
+- **The simplest forecast that knows the calendar won.** Random variation alone puts even a perfect forecast off by about 8.6 patients a day.
+- **Every choice was made on earlier years.** Each demand forecast uses only the days before it.
+
+Everything behind these numbers, including the limits, is in [reports/real_data_results.md](reports/real_data_results.md). Sources: the CDC's [NHAMCS](https://www.cdc.gov/nchs/nhamcs/index.html) public files, and [hourly arrivals at an Iowa hospital](https://doi.org/10.5061/dryad.q57d4g4) by Choudhury and Urena.
+
+### On synthetic data
+
+These only check that the pipeline works. They cover 20,000 generated visits over one year, with the default settings and four random seeds (1, 7, 42 and 100).
 
 | Measure | Result | Compared with |
 | --- | --- | --- |
-| Visit forecast, last 30 days (ARIMA) | Off by 6.6 to 8.3 visits a day, or 10% to 15% | Seasonal baseline: 7.4 to 10.7 visits a day. ARIMA won in two of the four runs. |
+| Visit forecast, last 30 days (ARIMA) | Off by 6.6 to 8.3 visits a day, or 10% to 15% | Seasonal baseline: 7.4 to 10.7. ARIMA won in two of the four runs. |
 | Urgent-visit classifier (XGBoost) | ROC-AUC 0.68 to 0.69 | 0.50 is guessing |
-| Urgent-visit classifier, accuracy | About 75% | Always answering "not urgent" also scores about 75%, so use ROC-AUC instead |
 | Forecast with news and social signals added | Better in one run of four, by less than 0.1 visits a day | The same forecast without them |
 
-Two things to keep in mind:
-
-- **The patterns are built in.** The generator adds a Monday-evening surge and links insurance status to urgency. Finding them again shows that the code works, not that hospitals behave this way.
-- **Results vary with library versions.** Each run saves its own figures in `reports/pipeline_metrics.json`.
-
-The figures in `reports/executive_summary.md` don't come from this code and can't be reproduced with it.
+The generator builds in a Monday-evening surge and a link between insurance and urgency, so finding them again says nothing about hospitals. Each run saves its own figures in `reports/pipeline_metrics.json`.
 
 ## Documentation
 

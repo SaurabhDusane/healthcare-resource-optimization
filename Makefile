@@ -1,4 +1,4 @@
-.PHONY: help install install-dev data pipeline test lint format check clean
+.PHONY: help install install-dev data pipeline real-data test lint format check clean
 
 help:
 	@echo "Healthcare Resource Optimization - common tasks"
@@ -7,6 +7,7 @@ help:
 	@echo "  make install-dev   Install the full feature-set dependencies"
 	@echo "  make data          Generate synthetic datasets into data/raw/"
 	@echo "  make pipeline      Run the end-to-end pipeline on synthetic data"
+	@echo "  make real-data     Evaluate on real public data (downloads about 15 MB)"
 	@echo "  make test          Run the test suite"
 	@echo "  make lint          Run pylint (errors only)"
 	@echo "  make format        Auto-format with black"
@@ -24,6 +25,9 @@ data:
 
 pipeline:
 	python main.py
+
+real-data:
+	python -m src.evaluation.real_data
 
 test:
 	pytest -q

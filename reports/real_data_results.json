@@ -1,0 +1,171 @@
+{
+  "run_on": "2026-12-23",
+  "urgency": {
+    "arrival_details": {
+      "roc_auc": 0.619,
+      "roc_auc_95ci": [
+        0.6,
+        0.637
+      ],
+      "roc_auc_weighted": 0.626,
+      "average_precision": 0.229,
+      "flag_top_20pct": {
+        "urgent_visits_caught": 0.303,
+        "flags_that_are_urgent": 0.258
+      },
+      "n_inputs": 14,
+      "settings": {
+        "subsample": 0.7,
+        "n_estimators": 300,
+        "max_depth": 3,
+        "learning_rate": 0.03
+      }
+    },
+    "with_triage_details": {
+      "roc_auc": 0.798,
+      "roc_auc_95ci": [
+        0.781,
+        0.814
+      ],
+      "roc_auc_weighted": 0.812,
+      "average_precision": 0.473,
+      "flag_top_20pct": {
+        "urgent_visits_caught": 0.534,
+        "flags_that_are_urgent": 0.454
+      },
+      "n_inputs": 116,
+      "settings": {
+        "subsample": 0.7,
+        "n_estimators": 300,
+        "max_depth": 8,
+        "learning_rate": 0.03
+      }
+    },
+    "top_inputs": [
+      "by_ambulance",
+      "reason_1165",
+      "reason_1050",
+      "reason_1415",
+      "reason_3130",
+      "reason_1260",
+      "reason_1130",
+      "reason_1110",
+      "reason_1860",
+      "reason_6100"
+    ],
+    "baseline_ambulance_only": {
+      "roc_auc": 0.6
+    },
+    "data": {
+      "train_years": [
+        2018,
+        2019,
+        2020,
+        2021
+      ],
+      "test_year": 2022,
+      "train_visits": 47917,
+      "test_visits": 10207,
+      "test_hospitals": 147,
+      "test_urgent_share": 0.17
+    }
+  },
+  "visits": {
+    "non_urgent_share": {
+      "uninsured": 0.397,
+      "insured": 0.319
+    },
+    "uninsured_odds_ratio": 1.4,
+    "uninsured_odds_ratio_95ci": [
+      1.22,
+      1.6
+    ]
+  },
+  "demand": {
+    "chosen_on_validation": "calendar_model",
+    "validation": {
+      "last_week_repeated": {
+        "mae": 11.82,
+        "mape": 11.6,
+        "bias": -0.2
+      },
+      "weekday_average": {
+        "mae": 9.68,
+        "mape": 9.4,
+        "bias": -1.73
+      },
+      "arima": {
+        "mae": 9.8,
+        "mape": 9.6,
+        "bias": -0.69
+      },
+      "neural_network": {
+        "mae": 11.94,
+        "mape": 11.4,
+        "bias": -5.27
+      },
+      "calendar_model": {
+        "mae": 9.09,
+        "mape": 8.9,
+        "bias": -1.04
+      }
+    },
+    "test": {
+      "last_week_repeated": {
+        "mae": 12.94,
+        "mape": 11.6,
+        "bias": 0.94
+      },
+      "weekday_average": {
+        "mae": 10.12,
+        "mape": 9.1,
+        "bias": -0.46
+      },
+      "arima": {
+        "mae": 10.18,
+        "mape": 9.2,
+        "bias": 0.05
+      },
+      "neural_network": {
+        "mae": 10.72,
+        "mape": 9.5,
+        "bias": -2.57
+      },
+      "calendar_model": {
+        "mae": 9.53,
+        "mape": 8.6,
+        "bias": 0.25
+      }
+    },
+    "chance_alone_mae": 8.55,
+    "data": {
+      "arrivals": 142001,
+      "first_day": "2014-01-01",
+      "last_day": "2017-12-30",
+      "missing_days": 48,
+      "validation_year": 2016,
+      "test_year": 2017,
+      "validation_days": 352,
+      "test_days": 353,
+      "mean_daily_arrivals_test": 114.8,
+      "horizon_days": 14
+    },
+    "pattern": {
+      "busiest_hours": [
+        17,
+        12,
+        16
+      ],
+      "mean_by_weekday": {
+        "Mon": 107.2,
+        "Tue": 97.1,
+        "Wed": 98.0,
+        "Thu": 95.5,
+        "Fri": 98.9,
+        "Sat": 101.6,
+        "Sun": 105.7
+      },
+      "busiest_slot": "Mon 12:00"
+    }
+  }
+}
